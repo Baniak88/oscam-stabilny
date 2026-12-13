@@ -31,6 +31,7 @@ jobs:
           cd dist
           sha256sum -c oscam-stability_1.3.0_armv7-static-preview.ipk.sha256
           cp ../enigma2/install-armv7-preview.sh ./install-armv7-preview.sh
+          cp ../enigma2/tune-multiline.sh ./tune-multiline.sh
       - name: Publish preview as prerelease
         env:
           GH_TOKEN: ${{ github.token }}
@@ -45,6 +46,7 @@ jobs:
             dist/oscam-stability_1.3.0_armv7-static-preview.ipk \
             dist/oscam-stability_1.3.0_armv7-static-preview.ipk.sha256 \
             dist/install-armv7-preview.sh \
+            dist/tune-multiline.sh \
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
             --title "ARMv7 static preview ($TAG)" \

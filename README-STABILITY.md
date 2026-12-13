@@ -53,3 +53,25 @@ Aby utworzyć sumę kontrolną po kompilacji:
 ```sh
 sha256sum oscam-stability_1.3.0_all.ipk > oscam-stability_1.3.0_all.ipk.sha256
 ```
+
+## Kilka linii CCcam: szybkie i stabilne ustawienia
+
+Domyślnie OSCam wysyła każdy ECM tylko do jednej linii (`lb_nbest_readers = 1`).
+Gdy ta linia się zatnie, czeka `fallbacktimeout` (2500 ms), a zawieszone połączenie
+CCcam zrywa dopiero po `cccreconnect` (12000 ms). Skrypt
+[enigma2/tune-multiline.sh](enigma2/tune-multiline.sh) ustawia:
+
+| Plik | Klucz | Wartość | Efekt |
+|---|---|---|---|
+| oscam.conf `[global]` | `lb_mode` | 1 | najpierw najszybsza linia |
+| | `lb_nbest_readers` | 2 | ECM idzie do 2 linii naraz, wygrywa szybsza |
+| | `fallbacktimeout` | 1500 | pozostałe linie pytane po 1,5 s |
+| | `clienttimeout` | 5000 | limit czasu ECM |
+| oscam.server, readery `cccam` | `ccckeepalive` | 1 | połączenie utrzymywane między zmianami kanałów |
+| | `cccreconnect` | 4000 | ponowne połączenie linii, która nie odpowiada 4 s |
+| | `reconnecttimeout` | 30 | ponowna próba zerwanej linii co 30 s |
+
+Pozostałe ustawienia nie są zmieniane. Przed zapisem skrypt pokazuje różnice i robi
+kopię katalogu konfiguracji w `/root/oscam-stability-backup/`. Cofnięcie:
+`sh tune-multiline.sh --restore <plik kopii>`. Dwie linie naraz podwajają liczbę
+zapytań ECM wysyłanych do dostawców.
