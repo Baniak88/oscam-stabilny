@@ -3787,7 +3787,7 @@ static void dvbapi_parse_pmt_ca_descriptor(int32_t demux_id, const uint8_t *buff
 {
 	uint16_t i, ca_system_id, ca_pid;
 	uint32_t ca_provider = 0, ca_data = 0;
-	char txt[40]; // room for PBM: 8 byte pbm and DATE: date
+	char txt[40]; // "PBM: " + 16 hex chars + " DATE: dd-mm-yyyy" + NUL = 39
 	memset(txt, 0x00, sizeof(txt));
 
 	if(descriptor_length < 4)
@@ -3816,7 +3816,7 @@ static void dvbapi_parse_pmt_ca_descriptor(int32_t demux_id, const uint8_t *buff
 
 			snprintf(txt, sizeof(txt), "PBM: ");
 			cs_hexdump(0, buffer + i + 5, 8, txt + 5, (2 * 8) + 1); // hexdump 8 byte pbm
-			snprintf(txt + 20, sizeof(txt) - 20, " DATE: %d-%d-%d", day, month, year + 1990);
+			snprintf(txt + 21, sizeof(txt) - 21, " DATE: %d-%d-%d", day, month, year + 1990);
 
 			dvbapi_add_ecmpid(demux_id, ca_system_id, ca_pid, ca_provider, 0, txt);
 		}

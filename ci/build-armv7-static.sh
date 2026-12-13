@@ -59,7 +59,7 @@ mkdir -p "$stage/control" "$stage/root/etc/init.d" \
     "$stage/root/usr/lib/oscam-stability" "$stage/root/usr/share/licenses/oscam-stability"
 cat > "$stage/control/control" <<'EOF'
 Package: enigma2-softcams-oscam-stability
-Version: 1.3.0-armv7preview1
+Version: 1.3.0-armv7preview2
 Architecture: all
 Maintainer: OSCam Stability build
 Section: utils

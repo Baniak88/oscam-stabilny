@@ -2,9 +2,14 @@ name: Publish H11.S ARMv7 preview IPK
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - '.github/workflows/publish-h11s-preview.yml'
+    inputs:
+      run_id:
+        description: 'ID of a successful "Build ARMv7 static OSCam preview" run'
+        required: true
+      tag:
+        description: 'Prerelease tag to create (never overwritten)'
+        required: true
+        default: 'h11s-armv7-preview-2'
 
 permissions:
   actions: read
@@ -14,20 +19,36 @@ jobs:
   publish:
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v4
       - name: Download successful tested ARMv7 build
         env:
           GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
         run: |
-          gh run download 44948892005 --repo "${{ github.repository }}" --name oscam-stability-armv7-static-preview --dir ./dist
+          case "$RUN_ID" in ''|*[!0-9]*) echo "run_id must be numeric" >&2; exit 1 ;; esac
+          gh api "repos/${{ github.repository }}/actions/runs/$RUN_ID" --jq '.conclusion' | grep -qx success
+          gh run download "$RUN_ID" --repo "${{ github.repository }}" --name oscam-stability-armv7-static-preview --dir ./dist
           cd dist
           sha256sum -c oscam-stability_1.3.0_armv7-static-preview.ipk.sha256
+          cp ../enigma2/install-armv7-preview.sh ./install-armv7-preview.sh
+          cp ../enigma2/tune-multiline.sh ./tune-multiline.sh
       - name: Publish preview as prerelease
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          RUN_ID: ${{ inputs.run_id }}
         run: |
-          tag=h11s-armv7-preview-1
-          if gh release view "$tag" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            echo "Preview release already exists. Not overwriting."
-            exit 0
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "Release $TAG already exists. Not overwriting." >&2
+            exit 1
           fi
-          gh release create "$tag"             dist/oscam-stability_1.3.0_armv7-static-preview.ipk             dist/oscam-stability_1.3.0_armv7-static-preview.ipk.sha256             --repo "${{ github.repository }}"             --target "${{ github.sha }}"             --title "H11.S ARMv7 static preview 1"             --prerelease             --notes "ARMv7 static OSCam Stability preview. Cross-compiled and version-tested under QEMU; NOT physically tested on Zgemma H11.S. Do not remove existing OSCam or force-overwrite files. The service is not automatically started."
+          gh release create "$TAG" \
+            dist/oscam-stability_1.3.0_armv7-static-preview.ipk \
+            dist/oscam-stability_1.3.0_armv7-static-preview.ipk.sha256 \
+            dist/install-armv7-preview.sh \
+            dist/tune-multiline.sh \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "ARMv7 static preview ($TAG)" \
+            --prerelease \
+            --notes "OSCam Stability 1.3.0 ARMv7 static preview, build run $RUN_ID. Fix: full 16-digit SECA PBM in dvbapi ECM pid log. Cross-compiled and version-checked under QEMU; not physically tested on a receiver. Install/upgrade on the receiver as root: wget -O /tmp/install.sh https://github.com/${{ github.repository }}/releases/download/$TAG/install-armv7-preview.sh && sh /tmp/install.sh"
